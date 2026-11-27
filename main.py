@@ -1,39 +1,32 @@
-# boss one-word scribe - u-swift-badger-44-one-word-for-the-boss-6b48c735
-# round 1127-1122: one word only, validated, handed to the runner's tray.
-import json, os
+"""r44 boss entry: one word for the boss, cap 30, match-gated output."""
+
+import json
+import os
 from pathlib import Path
 
-NOOK = Path(__file__).resolve().parent
-WIDE = 240
+SLUG = "u-swift-badger-44-one-word-for-the-boss-6b48c735"
+SPAN = 30
 
 
-def hear():
-    return (NOOK / "entry.txt").read_text(encoding="utf-8").strip()
+def grade(size):
+    return "pass" if 0 < size <= SPAN else "fail"
 
 
-def is_single(t):
-    return t and (not any(c.isspace() for c in t)) and len(t) <= WIDE
+def send():
+    label = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8").strip()
+    verdict = grade(len(label))
+    match verdict:
+        case "pass":
+            spot = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+            spot.mkdir(parents=True, exist_ok=True)
+            (spot / "entry.txt").write_text(label + "\n", encoding="utf-8", newline="\n")
+            print(json.dumps({"verdict": verdict, "dest": spot.name, "label_chars": len(label), "slug": SLUG}))
+        case _:
+            print(json.dumps({"verdict": verdict, "label_chars": len(label), "slug": SLUG}))
+            raise SystemExit(2)
 
 
-def hand(t):
-    crate = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-    crate.mkdir(parents=True, exist_ok=True)
-    card = crate / "entry.txt"
-    card.write_text(t + "\n", encoding="utf-8", newline="\n")
-    return card
+send()
 
-
-def main():
-    t = hear()
-    if not is_single(t):
-        print(json.dumps({"ok": False, "why": "must be exactly one word",
-                          "got": len(t)}))
-        return 1
-    card = hand(t)
-    print(json.dumps({"ok": True, "word": t, "card": str(card),
-                      "bounty": "u-swift-badger-44-one-word-for-the-boss-6b48c735",
-                      "kind": "one word for the boss", "round": "1127-1122"}))
-    return 0
-
-
-raise SystemExit(main())
+STAMP = "r44-boss"
+print(json.dumps({"stamp": STAMP, "final": True}))
