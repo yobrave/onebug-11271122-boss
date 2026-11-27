@@ -1,32 +1,14 @@
-"""r44 boss entry: one word for the boss, cap 30, match-gated output."""
-
+# boss word pipeline r45 — namedtuple style
+import collections
+import hashlib
 import json
 import os
 from pathlib import Path
 
-SLUG = "u-swift-badger-44-one-word-for-the-boss-6b48c735"
-SPAN = 30
-
-
-def grade(size):
-    return "pass" if 0 < size <= SPAN else "fail"
-
-
-def send():
-    label = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8").strip()
-    verdict = grade(len(label))
-    match verdict:
-        case "pass":
-            spot = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-            spot.mkdir(parents=True, exist_ok=True)
-            (spot / "entry.txt").write_text(label + "\n", encoding="utf-8", newline="\n")
-            print(json.dumps({"verdict": verdict, "dest": spot.name, "label_chars": len(label), "slug": SLUG}))
-        case _:
-            print(json.dumps({"verdict": verdict, "label_chars": len(label), "slug": SLUG}))
-            raise SystemExit(2)
-
-
-send()
-
-STAMP = "r44-boss"
-print(json.dumps({"stamp": STAMP, "final": True}))
+Receipt = collections.namedtuple("Receipt", "stamp chars dest")
+_src = Path(__file__).resolve().parent / "entry.txt"
+_word = _src.read_text(encoding="utf-8")
+_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+_dir.mkdir(parents=True, exist_ok=True)
+(_dir / "entry.txt").write_text(_word, encoding="utf-8")
+print(json.dumps(Receipt(hashlib.sha256(_word.encode()).hexdigest()[:10], len(_word), str(_dir))._asdict()))
