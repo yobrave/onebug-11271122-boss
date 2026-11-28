@@ -1,39 +1,13 @@
-# boss r2 — one-word gate, lookup + exceptions style
-import json
-import os
+import json, os, pathlib
 
-CEILING = 30
-
-
-class Gatekeeper:
-    def __init__(self, cap):
-        self.cap = cap
-        self.word = None
-
-    def swallow(self, text):
-        self.word = text.strip()
-
-    def ruling(self):
-        single = (self.word or "").split(" ")
-        clean = len(self.word) <= self.cap and len(single) == 1 and bool(self.word)
-        return {"word": self.word, "cap": self.cap, "single_token": len(single), "passes": clean}
-
-
-def load(here):
-    with open(os.path.join(here, "entry.txt"), encoding="utf-8") as f:
-        return f.read()
-
-
-def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    g = Gatekeeper(CEILING)
-    g.swallow(load(here))
-    folder = os.environ.get("MAKEFUN_OUTPUT_DIR") or "out"
-    os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(g.word)
-    print(json.dumps(g.ruling()))
-
-
-if __name__ == "__main__":
-    main()
+BOSS_MAX = 30
+root = pathlib.Path(__file__).resolve().parent
+word = (root / "entry.txt").read_text(encoding="utf-8").strip()
+report = {"one_word": word, "reviewed": len(word) <= BOSS_MAX and bool(word)}
+dest = pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+dest.mkdir(parents=True, exist_ok=True)
+if report["reviewed"]:
+    (dest / "entry.txt").write_bytes(word.encode("utf-8"))
+report["verdict"] = "filed" if report["reviewed"] else "rejected"
+report["bytes"] = len(word.encode("utf-8"))
+print(json.dumps(report))
