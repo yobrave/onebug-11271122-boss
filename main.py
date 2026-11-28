@@ -1,13 +1,35 @@
-import json, os, pathlib
+import json
+import os
+import pathlib
 
-BOSS_MAX = 30
-root = pathlib.Path(__file__).resolve().parent
-word = (root / "entry.txt").read_text(encoding="utf-8").strip()
-report = {"one_word": word, "reviewed": len(word) <= BOSS_MAX and bool(word)}
-dest = pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-dest.mkdir(parents=True, exist_ok=True)
-if report["reviewed"]:
-    (dest / "entry.txt").write_bytes(word.encode("utf-8"))
-report["verdict"] = "filed" if report["reviewed"] else "rejected"
-report["bytes"] = len(word.encode("utf-8"))
-print(json.dumps(report))
+CEILING = 30
+
+
+def read_entry():
+    repo = pathlib.Path(__file__).resolve().parent
+    return (repo / "entry.txt").read_text(encoding="utf-8").strip()
+
+
+def write_entry(word):
+    out = pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "entry.txt").write_bytes(word.encode("utf-8"))
+    return out
+
+
+def main():
+    word = read_entry()
+    fits = 0 < len(word) <= CEILING
+    if fits:
+        write_entry(word)
+    print(json.dumps({
+        "one_word_for_the_boss": word,
+        "length": len(word),
+        "within_ceiling": fits,
+        "bytes": len(word.encode("utf-8")),
+        "state": "sent" if fits else "held",
+    }, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
